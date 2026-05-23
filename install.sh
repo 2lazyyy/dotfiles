@@ -1,45 +1,147 @@
 #!/bin/bash
 
-# INSTALLING APPS NEEDED
+set -e
+DOTFILES_DIR="$HOME/.config/dotfiles"
 
-#sudo apt update
-#sudo apt install -y firefox-esr bspwm sxhkd imagemagick zsh kitty fonts-dejavu-core git jq curl rofi feh gh ninja-build libmpdclient-dev libxcb-util0-dev xcb-proto libxcb-composite0-dev libpulse-dev libiw-dev libcurl4-openssl-dev libasound2-dev cmake build-essential python3-sphinx libuv1-dev libuv1 libx11-dev libxcb-randr0-dev libxcb-xinerama0-dev libxcb1-dev libxcb-util0-dev libx11-xcb-dev libxcb-damage0-dev libxcb-glx0-dev libxcb-present-dev libxcb-sync-dev libxi-dev libxrandr-dev python3 python3-pip python3-setuptools python3-wheel python3-xcbgen mpd mpc
-#mkdir $HOME/.config/bspwm && mkdir $HOME/.config/sxhkd && mkdir $HOME/.config/buildsrc
+# INSTALL REQUIRED PACKAGES
 
-# INSTALLING NERD FONTS.
-#
-# mkdir -p "$HOME/.local/share/fonts"
-# wget -P "$HOME/.local/share/fonts" https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip
-# unzip JetBrainsMono.zip -d "$HOME/.local/share/fonts/"
-#
-# GIT CLONE WALLPAPER FOLDER INTO THE PICTURES FOLDER.
-#git clone https://github.com/2lazyyy/walls.git $HOME/Pictures
+sudo apt update
+sudo apt install -y \
+  firefox-esr \
+  bspwm \
+  sxhkd \
+  imagemagick \
+  zsh \
+  kitty \
+  fonts-dejavu-core \
+  git \
+  jq \
+  curl \
+  wget \
+  unzip \
+  rofi \
+  feh \
+  gh \
+  ninja-build \
+  libmpdclient-dev \
+  libxcb-util0-dev \
+  xcb-proto \
+  libxcb-composite0-dev \
+  libpulse-dev \
+  libiw-dev \
+  libcurl4-openssl-dev \
+  libasound2-dev \
+  cmake \
+  build-essential \
+  python3-sphinx \
+  pkg-config \
+  libxcb1-dev \
+  libxcb-keysyms1-dev \
+  libxcb-icccm4-dev \
+  libxcb-randr0-dev \
+  libxcb-xinerama0-dev \
+  libxcb-xrm-dev \
+  libxcb-cursor-dev \
+  libjsoncpp-dev \
+  libxcb-image0-dev \
+  libxcb-ewmh-dev \
+  libxcb-xkb-dev \
+  libxcb-shape0-dev
 
-# BUILDING NEOVIM FROM SOURCE
+# CREATE REQUIRED DIRECTORIES
 
-#if [! -d "$HOME/.config/buildsrc/neovim"]; then
-#    git clone https://github.com/neovim/neovim "$HOME/.config/buildsrc/neovim"
-#fi
-#
-#cd "$HOME/.config/buildsrc/neovim" || exit
-#git checkout stable
-#
-#make CMAKE_BUILD_TYPE=RelWithDebInfo
-#sudo make install && cd "$HOME"
+mkdir -p "$HOME/.config/buildsrc"
+mkdir -p "$HOME/.local/share/fonts"
 
-#BUILDING POLYBAR FROM SOURCE.
+# COPY DOTFILES CONFIGS
 
-#if [! -d "$HOME/.config/buildsrc/polybar"]; then
-#	git clone https://github.com/polybar/polybar.git "$HOME/.config/buildsrc/polybar"
-#fi
+if [ -d "$DOTFILES_DIR/.config" ]; then
+  cp -r "$DOTFILES_DIR/.config/"* "$HOME/.config/"
+fi
 
-#bash "$HOME/.config/buildsrc/polybar/build.sh"
+if [ -f "$DOTFILES_DIR/.zshrc" ]; then
+  cp "$DOTFILES_DIR/.zshrc" "$HOME/"
+fi
 
-# GETTING DOTFILES.
-#git clone https://github.com/2lazyyy/dotfiles.git "$HOME/.cofig" && mv * "$HOME/.config/dotfiles/" $HOME/.config
+# INSTALL NERD FONT
 
-#chmod +x $HOME/.config/bspwm/bspwmrc && chmod +x $HOME/.config/sxhkd/sxhkdrc
-#git clone https://github.com/13-CF/afetch.git $HOME/.config && sudo make clean install -C $HOME/.config/afetch
+cd "$HOME/.local/share/fonts" || exit
+
+wget -O JetBrainsMono.zip \
+  https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip
+
+unzip -o JetBrainsMono.zip
+
+rm JetBrainsMono.zip
+
+fc-cache -fv
+
+# CLONE WALLPAPERS
+
+if [ ! -d "$HOME/Pictures/walls" ]; then
+  git clone https://github.com/2lazyyy/walls.git \
+    "$HOME/Pictures/walls"
+fi
+
+# BUILD NEOVIM FROM SOURCE
+
+if [ ! -d "$HOME/.config/buildsrc/neovim" ]; then
+  git clone https://github.com/neovim/neovim \
+    "$HOME/.config/buildsrc/neovim"
+fi
+
+cd "$HOME/.config/buildsrc/neovim" || exit
+
+git checkout stable
+
+make CMAKE_BUILD_TYPE=RelWithDebInfo
+
+sudo make install
+
+# BUILD POLYBAR FROM SOURCE
+
+if [ ! -d "$HOME/.config/buildsrc/polybar" ]; then
+  git clone --recursive https://github.com/polybar/polybar \
+    "$HOME/.config/buildsrc/polybar"
+fi
+
+cd "$HOME/.config/buildsrc/polybar" || exit
+
+mkdir -p build
+
+cd build || exit
+
+cmake ..
+
+make -j"$(nproc)"
+
+sudo make install
+
+# INSTALL AFETCH
+
+if [ ! -d "$AFETCH_DIR" ]; then
+  git clone https://github.com/13-CF/afetch.git "$AFETCH_DIR"
+else
+  cd "$AFETCH_DIR" && git pull
+fi
+
+cd "$AFETCH_DIR" && make
+sudo cp afetch /usr/local/bin/
+sudo chmod 755 /usr/local/bin/afetch
+
+# CONFIGURING bspwm
+
+if [ -f "$HOME/.config/bspwm/bspwmrc" ]; then
+  chmod +x "$HOME/.config/bspwm/bspwmrc"
+fi
+
+if [ -f "$HOME/.config/sxhkd/sxhkdrc" ]; then
+  chmod +x "$HOME/.config/sxhkd/sxhkdrc"
+fi
+
+echo "======================================"
+echo "Installation completed successfully."
+echo "======================================"
 
 # INSTALLING NVIDIA DRIVERS: https://www.youtube.com/watch?v=QqINMp1UOnY
 
