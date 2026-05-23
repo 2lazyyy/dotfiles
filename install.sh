@@ -183,5 +183,3 @@ echo "======================================"
 # to-do list
 
 # configure rofi and picom (for transparent terminal).
-# configure zsh.
-# reboot
