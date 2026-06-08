@@ -18,6 +18,7 @@ sudo apt install -y \
   jq \
   curl \
   wget \
+  zip \
   unzip \
   rofi \
   feh \
